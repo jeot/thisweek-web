@@ -1,11 +1,65 @@
 #!/bin/bash
 
-VERSION="$1"
+usage() {
+  cat <<'EOF'
+Usage:
+  ./git-release <version>
+  ./git-release --patch
+  ./git-release --minor
+  ./git-release --major
 
-if [ -z "$VERSION" ]; then
-  echo "Usage: ./git-release <version-tag>"
+<version> must use semantic versioning: major.minor.patch
+EOF
+}
+
+is_semver() {
+  [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+}
+
+bump_version() {
+  local current="$1"
+  local bump="$2"
+  local major minor patch
+
+  IFS='.' read -r major minor patch <<< "$current"
+
+  case "$bump" in
+    --patch) printf '%s.%s.%s\n' "$major" "$minor" "$((patch + 1))" ;;
+    --minor) printf '%s.%s.0\n' "$major" "$((minor + 1))" ;;
+    --major) printf '%s.0.0\n' "$((major + 1))" ;;
+  esac
+}
+
+if [ "$#" -ne 1 ]; then
+  usage
   exit 1
 fi
+
+CURRENT_VERSION="$(jq -r '.version // empty' package.json)"
+if ! is_semver "$CURRENT_VERSION"; then
+  echo "❌ package.json has an invalid version: ${CURRENT_VERSION:-<missing>}"
+  exit 1
+fi
+
+case "$1" in
+  --patch|--minor|--major)
+    VERSION="$(bump_version "$CURRENT_VERSION" "$1")"
+    ;;
+  --help|-h)
+    usage
+    exit 0
+    ;;
+  *)
+    VERSION="$1"
+    if ! is_semver "$VERSION"; then
+      echo "❌ Invalid version: $VERSION"
+      usage
+      exit 1
+    fi
+    ;;
+esac
+
+echo "ℹ️  Releasing $VERSION (current version: $CURRENT_VERSION)"
 
 # Check working directory is clean
 if [ -n "$(git status --porcelain)" ]; then
@@ -19,6 +73,16 @@ if [ "$(git rev-parse --abbrev-ref HEAD)" != "dev" ]; then
   exit 1
 fi
 
+# Run build before changing the version, so a failed build never creates a release commit.
+echo "🛠 Running build..."
+pnpm build
+if [ $? -ne 0 ]; then
+  echo "❌ Build failed. Aborting release."
+  exit 1
+fi
+
+echo "✅ Build passed."
+
 # Update version in package.json
 echo "📝 Updating package.json version to $VERSION..."
 jq --arg v "$VERSION" '.version = $v' package.json > package.tmp.json && mv package.tmp.json package.json
@@ -29,7 +93,7 @@ fi
 
 # Update version in README.md
 echo "📝 Updating README.md version to $VERSION..."
-sed -i.bak -E "s|(https://img.shields.io/badge/version-)[0-9]+\.[0-9]+\.[0-9]+(-blue.svg)|\1$VERSION\2|" README.md
+sed -i '' -E "s|(https://img.shields.io/badge/version-)[0-9]+\.[0-9]+\.[0-9]+(-blue.svg)|\1$VERSION\2|" README.md
 if [ $? -ne 0 ]; then
   echo "❌ Failed to update README version. Aborting."
   exit 1
@@ -40,16 +104,9 @@ git add package.json
 git add README.md
 git commit -m "chore: bump version to $VERSION"
 
-# Run build
-echo "🛠 Running build..."
-pnpm build
-if [ $? -ne 0 ]; then
-  echo "❌ Build failed. Aborting release."
-  git reset --soft HEAD~1
-  exit 1
-fi
-
-echo "✅ Build passed."
+# Publish dev before updating main, so a push failure leaves main and tags untouched.
+echo "📤 Pushing dev..."
+git push origin dev || exit 1
 
 # Merge to main and tag
 echo "🚀 Releasing version $VERSION..."
