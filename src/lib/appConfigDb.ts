@@ -4,6 +4,9 @@ import { DBSchema, openDB } from 'idb';
 
 export const DEFAULT_MAIN_CAL_LOC: CalendarLocaleType = getCalendarLocaleWeekStartDay('gregory')!;
 export const DEFAULT_SECOND_CAL_LOC: CalendarLocaleType = getCalendarLocaleWeekStartDay('chinese')!;
+export const DEFAULT_PROJECT_SIDEBAR_WIDTH = 192;
+export const MIN_PROJECT_SIDEBAR_WIDTH = 128;
+export const MAX_PROJECT_SIDEBAR_WIDTH = 480;
 
 const APP_CONFIG_DB = "app-config-db";
 const CONFIG_STORE = "app-config-store";
@@ -34,6 +37,7 @@ export interface AppConfig {
   currentPage: PageViewType,
   currentProject: string | null, // uuid
   sidebarCollapsed: boolean;
+  projectSidebarWidth: number;
   hasSeededOnboarding: boolean;
 }
 
@@ -65,6 +69,7 @@ const DEFAULT_APP_CONFIG: AppConfig = {
   currentPage: "This Week",
   currentProject: null,
   sidebarCollapsed: true,
+  projectSidebarWidth: DEFAULT_PROJECT_SIDEBAR_WIDTH,
   hasSeededOnboarding: false,
 };
 
@@ -130,14 +135,10 @@ export async function async_ensureValidAppConfig() {
 
 export async function async_savePartialAppConfig(partial: Partial<AppConfig>) {
   try {
-    const current = await async_getAppConfigFromIDB();
-    if (current) {
-      const merged = { ...current, ...partial };
-      await async_saveAppConfigToIDB(merged);
-    } else {
-      const merged = { ...DEFAULT_APP_CONFIG, ...partial };
-      await async_saveAppConfigToIDB(merged);
-    }
+    const transaction = (await db).transaction(CONFIG_STORE, 'readwrite');
+    const current = await transaction.store.get(USER_APP_CONFIG_KEY);
+    await transaction.store.put({ ...DEFAULT_APP_CONFIG, ...current, ...partial }, USER_APP_CONFIG_KEY);
+    await transaction.done;
   } catch (err) {
     console.log("catch error: ", err);
   }

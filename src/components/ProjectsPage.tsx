@@ -6,7 +6,13 @@ import { ProjectEditorModal } from './ProjectEditorModal';
 import { Json } from '@/lib/supabase/database.types';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from './ui/sheet';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { MAX_PROJECT_SIDEBAR_WIDTH, MIN_PROJECT_SIDEBAR_WIDTH } from '@/lib/appConfigDb';
+import { useOtherConfigs } from '@/store/otherConfigs';
+
+const MIN_PROJECT_CONTENT_WIDTH = 320;
+const RESIZE_HANDLE_WIDTH = 8;
+const RESIZE_KEY_STEP = 10;
 
 function getProjectMeta(meta: Json | null): { icon: string, color: string } {
   if (!meta || typeof meta !== "object" || Array.isArray(meta)) {
@@ -20,6 +26,12 @@ function getProjectMeta(meta: Json | null): { icon: string, color: string } {
 
 export function ProjectsPage() {
   const [selectorOpen, onSelectorOpenChange] = useState(false);
+  const [containerWidth, setContainerWidth] = useState<number | null>(null);
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ pointerId: number, startX: number, startWidth: number, width: number } | null>(null);
+  const projectSidebarWidth = useOtherConfigs((state) => state.projectSidebarWidth);
+  const setProjectSidebarWidth = useOtherConfigs((state) => state.setProjectSidebarWidth);
   const requestProjectChange = useAppLogic((state) => state.requestProjectChange);
   const eventProjectPageClicked = useAppLogic((state) => state.eventProjectPageClicked);
   const requestCreateNewProjectModal = useAppLogic((state) => state.requestCreateNewProjectModal);
@@ -38,6 +50,63 @@ export function ProjectsPage() {
   const projectTitle = projectSidebarView === 'trash'
     ? 'Trash'
     : projects.find((project) => project.uuid === activeProjectUuid)?.title || 'Select a Project/List';
+
+  const maxSidebarWidth = containerWidth === null
+    ? MAX_PROJECT_SIDEBAR_WIDTH
+    : Math.max(MIN_PROJECT_SIDEBAR_WIDTH, Math.min(MAX_PROJECT_SIDEBAR_WIDTH, containerWidth - MIN_PROJECT_CONTENT_WIDTH - RESIZE_HANDLE_WIDTH));
+  const sidebarWidth = Math.max(MIN_PROJECT_SIDEBAR_WIDTH, Math.min(maxSidebarWidth, dragWidth ?? projectSidebarWidth));
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const measure = () => setContainerWidth(container.clientWidth);
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    // TextareaAutosize remeasures its content on window resize.
+    const frame = window.requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    return () => window.cancelAnimationFrame(frame);
+  }, [sidebarWidth]);
+
+  function resizeSidebar(event: PointerEvent<HTMLDivElement>) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const width = Math.round(Math.max(MIN_PROJECT_SIDEBAR_WIDTH, Math.min(maxSidebarWidth, drag.startWidth + event.clientX - drag.startX)));
+    drag.width = width;
+    setDragWidth(width);
+  }
+
+  function finishResize(event: PointerEvent<HTMLDivElement>, canceled: boolean) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    if (!canceled && drag.width !== drag.startWidth) setProjectSidebarWidth(drag.width);
+    setDragWidth(null);
+  }
+
+  function resizeSidebarWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    let width: number;
+    switch (event.key) {
+      case 'ArrowLeft': width = sidebarWidth - RESIZE_KEY_STEP; break;
+      case 'ArrowRight': width = sidebarWidth + RESIZE_KEY_STEP; break;
+      case 'Home': width = MIN_PROJECT_SIDEBAR_WIDTH; break;
+      case 'End': width = maxSidebarWidth; break;
+      default: return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    width = Math.max(MIN_PROJECT_SIDEBAR_WIDTH, Math.min(maxSidebarWidth, width));
+    if (width !== sidebarWidth) setProjectSidebarWidth(width);
+  }
 
   useEffect(() => {
     if (!selectorOpen) return;
@@ -124,15 +193,42 @@ export function ProjectsPage() {
   </>;
 
   return (
-    <div className="flex flex-row justify-self-stretch h-full">
+    <div ref={containerRef} className="flex flex-row justify-self-stretch h-full">
       {/* The desktop project sidebar and mobile selector share the same actions. */}
-      <div className="hidden sm:flex flex-1 p-0 pb-2 min-w-32 max-w-48 flex-col gap-0 border-e font-normal text-sm overflow-y-auto"
+      <div id="project-sidebar" className="hidden sm:flex flex-none p-0 pb-2 flex-col gap-0 border-e font-normal text-sm overflow-y-auto"
+        style={{ width: sidebarWidth }}
         onClick={() => {
           console.log("project list-page click...");
           eventProjectPageClicked();
         }}
       >
         {projectList}
+      </div>
+      <div
+        role="separator"
+        aria-label="Resize project sidebar"
+        aria-orientation="vertical"
+        aria-controls="project-sidebar"
+        aria-valuemin={MIN_PROJECT_SIDEBAR_WIDTH}
+        aria-valuemax={maxSidebarWidth}
+        aria-valuenow={sidebarWidth}
+        aria-valuetext={`${sidebarWidth} pixels`}
+        tabIndex={0}
+        className="hidden sm:flex w-2 flex-none items-center justify-center cursor-col-resize touch-none select-none hover:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+        onPointerDown={(event) => {
+          if (event.button !== 0 || !event.isPrimary) return;
+          event.preventDefault();
+          event.currentTarget.focus();
+          event.currentTarget.setPointerCapture(event.pointerId);
+          dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startWidth: sidebarWidth, width: sidebarWidth };
+        }}
+        onPointerMove={resizeSidebar}
+        onPointerUp={(event) => finishResize(event, false)}
+        onPointerCancel={(event) => finishResize(event, true)}
+        onLostPointerCapture={(event) => finishResize(event, true)}
+        onKeyDown={resizeSidebarWithKeyboard}
+      >
+        <div aria-hidden="true" className="h-8 w-px bg-border" />
       </div>
       <Sheet open={selectorOpen} onOpenChange={onSelectorOpenChange}>
         <SheetContent
@@ -157,7 +253,7 @@ export function ProjectsPage() {
         </SheetContent>
       </Sheet>
       {/* the right project content */}
-      <div className="flex-3 p-4 w-1 overflow-y-auto">
+      <div className="flex-1 min-w-0 p-4 overflow-y-auto">
         <div
           className="flex flex-col w-full min-h-full flex-1 gap-2 items-center"
           onClick={(event) => {
