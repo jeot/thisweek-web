@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAppLogic } from "@/store/appLogic";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -20,6 +20,7 @@ import {
   SheetTitle,
 } from "./ui/sheet";
 import { Json } from "@/lib/supabase/database.types";
+import { ProjectType } from "@/types/types";
 
 const PROJECT_NAME_MIN_LENGTH = 2;
 const PROJECT_NAME_MAX_LENGTH = 60;
@@ -53,12 +54,14 @@ export function ProjectEditorModal() {
   const requestCloseProjectModal = useAppLogic((s) => s.requestCloseProjectModal);
   const requestSaveProjectEditor = useAppLogic((s) => s.requestSaveProjectEditor);
   const requestMoveProjectToTrash = useAppLogic((s) => s.requestMoveProjectToTrash);
+  const lastOpenState = useRef<{ editingProject: ProjectType | null, nameError: string, canSubmit: boolean } | null>(null);
 
   const open = modalView === "ProjectEditor";
-  const editingProject = useMemo(() => {
+  const currentEditingProject = useMemo(() => {
     if (mode !== "edit" || !editProjectUuid) return null;
     return projects.find((p) => p.uuid === editProjectUuid) || null;
   }, [mode, editProjectUuid, projects]);
+  const editingProject = open ? currentEditingProject : lastOpenState.current?.editingProject ?? null;
 
   const initialDraft = useMemo<DraftState>(() => {
     if (mode === "edit" && editingProject) {
@@ -88,14 +91,15 @@ export function ProjectEditorModal() {
     && p.title.trim().toLocaleLowerCase() === normalizedTitle
   );
 
-  let nameError = "";
+  let validationError = "";
   if (trimmedTitle.length < PROJECT_NAME_MIN_LENGTH) {
-    nameError = `Name should be at least ${PROJECT_NAME_MIN_LENGTH} characters.`;
+    validationError = `Name should be at least ${PROJECT_NAME_MIN_LENGTH} characters.`;
   } else if (trimmedTitle.length > PROJECT_NAME_MAX_LENGTH) {
-    nameError = `Name should be at most ${PROJECT_NAME_MAX_LENGTH} characters.`;
+    validationError = `Name should be at most ${PROJECT_NAME_MAX_LENGTH} characters.`;
   } else if (duplicateExists) {
-    nameError = "A project with this name already exists.";
+    validationError = "A project with this name already exists.";
   }
+  const nameError = open ? validationError : lastOpenState.current?.nameError ?? validationError;
 
   const isDirty = (
     draft.title !== initialDraft.title
@@ -103,7 +107,15 @@ export function ProjectEditorModal() {
     || draft.color !== initialDraft.color
     || draft.icon !== initialDraft.icon
   );
-  const canSubmit = nameError.length === 0 && (mode === "create" || isDirty);
+  const canSubmit = open
+    ? nameError.length === 0 && (mode === "create" || isDirty)
+    : lastOpenState.current?.canSubmit ?? false;
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    // Radix keeps the content mounted during the exit animation after the store clears the editor target.
+    lastOpenState.current = { editingProject: editingProject ? { ...editingProject } : null, nameError, canSubmit };
+  }, [open, editingProject, nameError, canSubmit]);
 
   function attemptClose() {
     if (isDirty) {

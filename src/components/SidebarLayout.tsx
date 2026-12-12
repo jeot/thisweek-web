@@ -89,7 +89,7 @@ export function SidebarLayout({ children, activeView, title }: { children: React
               <SheetTrigger asChild>
                 <Button
                   variant="ghost" size="icon"
-                  className="w-14 justify-center px-2 py-6 rounded-none"
+                  className="text-muted w-14 justify-center px-2 py-6 rounded-none"
                   onClick={() => setOpen(true)}
                 >
                   <Menu />

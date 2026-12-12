@@ -166,7 +166,7 @@ export function ProjectsPage() {
             eventProjectPageClicked();
           }}
         >
-          <div className={cn("sticky top-0 z-10 bg-background w-full max-w-full @sm:max-w-md @md:max-w-xl flex gap-1 items-center", (projectSidebarView !== 'active' || !activeProjectUuid) && "sm:hidden")}>
+          <div className={cn("sticky top-0 z-10 bg-background w-full max-w-full @sm:max-w-md @md:max-w-xl flex gap-2 p-2 items-center", (projectSidebarView !== 'active' || !activeProjectUuid) && "sm:hidden")}>
             <div className="w-9 shrink-0" aria-hidden="true" />
             <Button
               id="mobile-project-selector-trigger"
