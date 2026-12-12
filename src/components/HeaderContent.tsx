@@ -15,11 +15,11 @@ export default function HeaderContent({ title }: { title?: string }) {
   // const today2 = getDateViewInLocaleCalendar(DateTime.now(), secondCal.locale.locale, secondCal.calendar, secondCal.locale.direction);
 
   return (
-    <div className="h-full flex items-center justify-between px-2 py-1">
+    <div className="h-full flex items-center justify-between px-1 py-1">
       {title === "This Week" &&
         <h1 className="hover:cursor-pointer" onClick={() => requestGoToToday()}>This<span className="font-normal">Week</span></h1>
         || <h1 className="flex-none">{title}</h1>}
-      <div className="h-full flex flex-wrap items-center justify-end">
+      <div className="ml-auto h-full flex flex-wrap items-center justify-end">
         <Badge variant="ghost" className="mx-1 font-normal hover:bg-secondary hover:cursor-pointer" dir={today.direction}
           onClick={() => requestGoToToday()}
         >

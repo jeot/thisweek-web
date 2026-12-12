@@ -15,8 +15,6 @@ import { useOtherConfigs } from "@/store/otherConfigs";
 
 export function SidebarLayout({ children, activeView, title }: { children: React.ReactNode, activeView: PageViewType, title: string }) {
 
-  activeView; // unused variable
-
   const [open, setOpen] = useState(false); // only for sheet on mobile
   const collapsed = useOtherConfigs((state) => state.sidebarCollapsed);
   const setCollapsed = useOtherConfigs((state) => state.setSidebarCollapsed);
@@ -27,7 +25,6 @@ export function SidebarLayout({ children, activeView, title }: { children: React
   const requestPageViewChange = useAppLogic((state) => state.requestPageViewChange);
 
   const ThemeIcon = (theme.mode === 'light') ? Moon : Sun;
-
   const menuItems = [
     { icon: CheckCheck, label: "This Week", onClick: () => { requestPageViewChange('This Week') } },
     { icon: BriefcaseBusiness, label: "Projects", onClick: () => { requestPageViewChange('Projects') } },
