@@ -12,30 +12,30 @@ function WeekDates({ weekView, className, ...props }: WeekDatesProps) {
 
   return (
     <div
-      className={cn("grid grid-cols-7 place-content-around gap-0", className)}
+      className={cn("grid grid-cols-7 gap-0", className)}
       {...props}
     >
       {weekView.dates.map((dv, i) => {
         return (
-          <div key={i} className="min-w-full gap-0">
+          <div key={i} className="min-w-0">
             <div className="mb-1 text-xxs sm:text-xs text-center uppercase text-primary/40">
               {dv.parts.weekdayShort}
             </div>
             <Button
               variant="ghost"
               // variant="outline"
-              className={cn("px-1 py-6 justify-center w-full rounded-2xl",
+              className={cn("aspect-square w-full h-auto px-1 py-1 justify-center rounded-full",
                 dv.today ? "bg-indigo-200 dark:bg-indigo-900" : ""
               )}
             >
               <div className="">
-                <div className="text-base font-semibold">
+                <div className="h-[1.4rem] text-base font-semibold">
                   {dv.parts.day}
                 </div>
 
                 {weekView.dates2 && <Separator />}
                 {weekView.dates2 &&
-                  <div className="text-sm text-primary/50">
+                  <div className="h-[1.1rem] text-sm text-primary/50">
                     {weekView.dates2[i].parts.day}
                   </div>
                 }

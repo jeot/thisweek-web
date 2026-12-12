@@ -40,36 +40,23 @@ function WeekDatesCard() {
           console.log("week card onContextMenu");
         }}
       >
-        <CardHeader className="gap-0">
-          <CardTitle className="text-sm font-normal">{weekView.weekTitle}</CardTitle>
-          <CardDescription className="text-xs">{weekView.weekDescription}</CardDescription>
+        <CardHeader className="px-2 sm:px-2 md:px-4 transition-[padding] duration-300 ease-in-out">
+          <div className="flex justify-between items-center">
+            <div className="flex-col">
+              <CardTitle className="text-sm font-normal">{weekView.weekTitle}</CardTitle>
+              <CardDescription className="text-xs">{weekView.weekDescription}</CardDescription>
+            </div>
+            <div className="flex gap-1">
+              <Button variant="ghost_dim" size="sm" onClick={() => requestWeekChange(-1)}
+              ><PrevIcon /></Button>
+              <Button variant="ghost_dim" size="sm" onClick={() => requestWeekChange(1)}
+              ><NextIcon /></Button>
+            </div>
+          </div>
         </CardHeader>
-        {/*<CardHeader>
-        <CardTitle>Login to your account</CardTitle>
-        <CardDescription>
-          Enter your email below to login to your account
-        </CardDescription>
-        <CardAction>
-          <Button variant="link">Sign Up</Button>
-        </CardAction>
-      </CardHeader>*/}
-        <CardContent className="px-1 flex flex-auto gap-0 place-content-around items-center">
-          <Button variant="ghost_dim" size="sm" onClick={() => requestWeekChange(-1)}
-            className="w-1/12"
-          ><PrevIcon /></Button>
-          <WeekDates weekView={weekView} className="w-10/12" />
-          <Button variant="ghost_dim" size="sm" onClick={() => requestWeekChange(1)}
-            className="w-1/12"
-          ><NextIcon /></Button>
+        <CardContent className="px-0 sm:px-0 md:px-2 flex flex-auto gap-0 place-content-around items-center transition-[padding] duration-300 ease-in-out">
+          <WeekDates weekView={weekView} className="w-full" />
         </CardContent>
-        {/*<CardFooter className="flex-col gap-2">
-        <Button type="submit" className="w-full">
-          Login
-        </Button>
-        <Button variant="outline" className="w-full">
-          Login with Google
-        </Button>
-      </CardFooter>*/}
       </Card >
     </div>
   );
