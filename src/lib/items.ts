@@ -535,11 +535,11 @@ export async function async_checkProjectsIntegrity() {
   console.log("Projects Integrity failed. ❌");
   console.log("missing project count:", missingProjects.size);
   console.log("missing projects:", missingProjects);
-  const uuids = Array.from(missingProjects.keys());
-  for (const u of uuids) {
-    try { await async_createNewProject("UNKNOWN PROJECT", u); }
-    catch (err) { console.log("err:", err); }
-  }
+  // const uuids = Array.from(missingProjects.keys());
+  // for (const u of uuids) {
+  //   try { await async_createNewProject("UNKNOWN PROJECT", u); }
+  //   catch (err) { console.log("err:", err); }
+  // }
 }
 
 export function getNewOrderingNumber(items: ItemType[], index: number, nextIndex: number, category: CategoryType): number {
