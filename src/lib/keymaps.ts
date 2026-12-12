@@ -18,6 +18,13 @@ export type KeyMap = {
   desc: string;
 };
 
+const isMacOS = typeof navigator !== "undefined" &&
+  (/Mac|iPhone|iPad|iPod/.test(navigator.platform) ||
+    /Macintosh|iPhone|iPad|iPod/.test(navigator.userAgent));
+
+const withMacCommand = (ctrlShortcut: string, commandShortcut: string): string | string[] =>
+  isMacOS ? [ctrlShortcut, commandShortcut] : ctrlShortcut;
+
 export const KEYMAPS: Array<KeyMap> = [
   { group: "GENERAL", key: "up", fastTyping: ["down+up"], action: 'UP', desc: "Select Previous Item" },
   { group: "GENERAL", key: "down", fastTyping: ["up+down"], action: 'DOWN', desc: "Select Next Item" },
@@ -25,10 +32,10 @@ export const KEYMAPS: Array<KeyMap> = [
   { group: "GENERAL", key: "right", fastTyping: ["left+right"], action: 'RIGHT', desc: "Go to Next Week/Year/Section" },
   { group: "GENERAL", key: "escape", action: 'CANCEL', desc: "Cancel Editing/Selection" },
   { group: "GENERAL", key: "enter", action: 'EDIT_END', desc: "Edit Selected Item" },
-  { group: "GENERAL", key: ["ctrl+up", "command+up"], fastTyping: ["ctrl+down+up"], action: 'MOVE_UP', desc: "Move Selected Item Up" },
-  { group: "GENERAL", key: ["ctrl+down", "command+down"], fastTyping: ["ctrl+up+down"], action: 'MOVE_DOWN', desc: "Move Selected Item Down" },
-  { group: "GENERAL", key: ["ctrl+left", "command+left"], fastTyping: ["ctrl+right+left"], action: 'MOVE_LEFT', desc: "Move Selected Item to Previous Week/Year/Section" },
-  { group: "GENERAL", key: ["ctrl+right", "command+right"], fastTyping: ["ctrl+left+right"], action: 'MOVE_RIGHT', desc: "Move Selected Item to Next Week/Year/Section" },
+  { group: "GENERAL", key: withMacCommand("ctrl+up", "command+up"), fastTyping: ["ctrl+down+up"], action: 'MOVE_UP', desc: "Move Selected Item Up" },
+  { group: "GENERAL", key: withMacCommand("ctrl+down", "command+down"), fastTyping: ["ctrl+up+down"], action: 'MOVE_DOWN', desc: "Move Selected Item Down" },
+  { group: "GENERAL", key: withMacCommand("ctrl+left", "command+left"), fastTyping: ["ctrl+right+left"], action: 'MOVE_LEFT', desc: "Move Selected Item to Previous Week/Year/Section" },
+  { group: "GENERAL", key: withMacCommand("ctrl+right", "command+right"), fastTyping: ["ctrl+left+right"], action: 'MOVE_RIGHT', desc: "Move Selected Item to Next Week/Year/Section" },
   { group: "GENERAL", key: ["ctrl+e"], fastTyping: [], action: 'EDIT_END', desc: "Edit Selected Item" },
   { group: "GENERAL", key: ["ctrl+c"], fastTyping: [], action: 'COPY', desc: "Copy Selected Item" },
   { group: "GENERAL", key: ["ctrl+v"], fastTyping: [], action: 'PASTE', desc: "Paste Copied Item or Text from Clipboard" },
@@ -41,10 +48,10 @@ export const KEYMAPS: Array<KeyMap> = [
   { group: "VIMMODE", key: "j", fastTyping: ["k+j"], action: 'DOWN', desc: "Select Next Item" },
   { group: "VIMMODE", key: "h", fastTyping: ["l+h"], action: 'LEFT', desc: "Go to Previous Week/Year/Section" },
   { group: "VIMMODE", key: "l", fastTyping: ["h+l"], action: 'RIGHT', desc: "Go to Next Week/Year/Section" },
-  { group: "VIMMODE", key: "ctrl+k", fastTyping: ["ctrl+j+k"], action: 'MOVE_UP', desc: "Move Selected Item Up" },
-  { group: "VIMMODE", key: "ctrl+j", fastTyping: ["ctrl+k+j"], action: 'MOVE_DOWN', desc: "Move Selected Item Down" },
-  { group: "VIMMODE", key: "ctrl+h", fastTyping: ["ctrl+l+h"], action: 'MOVE_LEFT', desc: "Move Selected Item to Previous Week/Year/Section" },
-  { group: "VIMMODE", key: "ctrl+l", fastTyping: ["ctrl+h+l"], action: 'MOVE_RIGHT', desc: "Move Selected Item to Next Week/Year/Section" },
+  { group: "VIMMODE", key: withMacCommand("ctrl+k", "command+k"), fastTyping: ["ctrl+j+k"], action: 'MOVE_UP', desc: "Move Selected Item Up" },
+  { group: "VIMMODE", key: withMacCommand("ctrl+j", "command+j"), fastTyping: ["ctrl+k+j"], action: 'MOVE_DOWN', desc: "Move Selected Item Down" },
+  { group: "VIMMODE", key: withMacCommand("ctrl+h", "command+h"), fastTyping: ["ctrl+l+h"], action: 'MOVE_LEFT', desc: "Move Selected Item to Previous Week/Year/Section" },
+  { group: "VIMMODE", key: withMacCommand("ctrl+l", "command+l"), fastTyping: ["ctrl+h+l"], action: 'MOVE_RIGHT', desc: "Move Selected Item to Next Week/Year/Section" },
   { group: "VIMMODE", key: ["i", "a", "shift+a"], fastTyping: [], action: 'EDIT_END', desc: "Edit Selected Item (caret at end)" },
   { group: "VIMMODE", key: "shift+i", fastTyping: [], action: 'EDIT_START', desc: "Edit Selected Item (caret at start)" },
   { group: "VIMMODE", sequence: ["c", "c"], fastTyping: [], action: 'EDIT_SELECT_ALL', desc: "Edit Selected Item (select all text)" },
