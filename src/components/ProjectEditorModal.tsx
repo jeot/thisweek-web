@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAppLogic } from "@/store/appLogic";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -77,8 +77,13 @@ export function ProjectEditorModal() {
   }, [mode, editingProject]);
 
   const [draft, setDraft] = useState<DraftState>(initialDraft);
+  const [nameChanged, setNameChanged] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (open) setNameChanged(false);
+  }, [open]);
+
+  useLayoutEffect(() => {
     if (!open) return;
     setDraft(initialDraft);
   }, [open, initialDraft]);
@@ -99,7 +104,8 @@ export function ProjectEditorModal() {
   } else if (duplicateExists) {
     validationError = "A project with this name already exists.";
   }
-  const nameError = open ? validationError : lastOpenState.current?.nameError ?? validationError;
+  const visibleError = mode === "create" && !nameChanged ? "" : validationError;
+  const nameError = open ? visibleError : lastOpenState.current?.nameError ?? visibleError;
 
   const isDirty = (
     draft.title !== initialDraft.title
@@ -108,7 +114,7 @@ export function ProjectEditorModal() {
     || draft.icon !== initialDraft.icon
   );
   const canSubmit = open
-    ? nameError.length === 0 && (mode === "create" || isDirty)
+    ? validationError.length === 0 && (mode === "create" || isDirty)
     : lastOpenState.current?.canSubmit ?? false;
 
   useLayoutEffect(() => {
@@ -155,13 +161,18 @@ export function ProjectEditorModal() {
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium" htmlFor="project-title">Name {nameError && <span className="text-xs text-destructive font-normal">({nameError})</span>}</label>
+        <label className="text-sm font-medium" htmlFor="project-title">Name {nameError && <span id="project-title-error" className="text-xs text-destructive font-normal">({nameError})</span>}</label>
         <Input
           id="project-title"
           value={draft.title}
           autoFocus
           placeholder="Project name..."
-          onChange={(e) => setDraft((x) => ({ ...x, title: e.target.value }))}
+          aria-invalid={Boolean(nameError)}
+          aria-describedby={nameError ? "project-title-error" : undefined}
+          onChange={(e) => {
+            setNameChanged(true);
+            setDraft((x) => ({ ...x, title: e.target.value }));
+          }}
         />
 
       </div>
@@ -246,7 +257,7 @@ export function ProjectEditorModal() {
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={(o) => { if (!o) attemptClose(); }}>
-        <SheetContent side="bottom" className="h-dvh max-w-full overflow-auto rounded-none p-4">
+        <SheetContent side="bottom" className="h-dvh max-w-full overflow-auto rounded-none p-4" onEscapeKeyDown={(event) => event.stopPropagation()}>
           <SheetHeader>
             <SheetTitle>{title}</SheetTitle>
             <SheetDescription>{subtitle}</SheetDescription>
@@ -268,7 +279,7 @@ export function ProjectEditorModal() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) attemptClose(); }}>
-      <DialogContent>
+      <DialogContent onEscapeKeyDown={(event) => event.stopPropagation()}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{subtitle}</DialogDescription>
