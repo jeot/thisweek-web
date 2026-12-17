@@ -45,7 +45,7 @@ function parseMeta(meta: Json | null): { description: string, color: string, ico
   return { description, color, icon };
 }
 
-export function ProjectEditorModal() {
+export function ProjectEditorModal({ onCancelCreate, onCloseAutoFocus }: { onCancelCreate: () => void, onCloseAutoFocus: (event: Event) => void }) {
   const isMobile = useAppLogic((s) => s.isMobile);
   const modalView = useAppLogic((s) => s.modalView);
   const mode = useAppLogic((s) => s.projectEditorMode);
@@ -128,6 +128,7 @@ export function ProjectEditorModal() {
       const confirmDiscard = window.confirm("Discard unsaved project changes?");
       if (!confirmDiscard) return;
     }
+    if (mode === "create") onCancelCreate();
     requestCloseProjectModal();
   }
 
@@ -257,7 +258,7 @@ export function ProjectEditorModal() {
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={(o) => { if (!o) attemptClose(); }}>
-        <SheetContent side="bottom" className="h-dvh max-w-full overflow-auto rounded-none p-4" onEscapeKeyDown={(event) => event.stopPropagation()}>
+        <SheetContent side="bottom" className="h-dvh max-w-full overflow-auto rounded-none p-4" onEscapeKeyDown={(event) => event.stopPropagation()} onCloseAutoFocus={onCloseAutoFocus}>
           <SheetHeader>
             <SheetTitle>{title}</SheetTitle>
             <SheetDescription>{subtitle}</SheetDescription>
@@ -279,7 +280,7 @@ export function ProjectEditorModal() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) attemptClose(); }}>
-      <DialogContent onEscapeKeyDown={(event) => event.stopPropagation()}>
+      <DialogContent onEscapeKeyDown={(event) => event.stopPropagation()} onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{subtitle}</DialogDescription>

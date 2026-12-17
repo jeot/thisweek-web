@@ -26,6 +26,8 @@ function getProjectMeta(meta: Json | null): { icon: string, color: string } {
 
 export function ProjectsPage() {
   const [selectorOpen, onSelectorOpenChange] = useState(false);
+  const createdFromSelector = useRef(false);
+  const returnToSelector = useRef(false);
   const [containerWidth, setContainerWidth] = useState<number | null>(null);
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -173,7 +175,11 @@ export function ProjectsPage() {
         onClick={(event) => {
           event.stopPropagation();
           requestCreateNewProjectModal();
-          if (useAppLogic.getState().modalView === 'ProjectEditor') onSelectorOpenChange(false);
+          if (useAppLogic.getState().modalView === 'ProjectEditor') {
+            createdFromSelector.current = selectorOpen;
+            returnToSelector.current = false;
+            onSelectorOpenChange(false);
+          }
         }}>
         <CirclePlus />Project/List
       </Button>
@@ -338,7 +344,19 @@ export function ProjectsPage() {
         </div>
 
       </div>
-      <ProjectEditorModal />
+      <ProjectEditorModal
+        onCancelCreate={() => { returnToSelector.current = createdFromSelector.current; }}
+        onCloseAutoFocus={(event) => {
+          const logic = useAppLogic.getState();
+          if (logic.modalView === 'ProjectEditor') return;
+          if (returnToSelector.current && logic.pageView === 'Projects' && window.matchMedia('(max-width: 639px)').matches) {
+            event.preventDefault();
+            onSelectorOpenChange(true);
+          }
+          createdFromSelector.current = false;
+          returnToSelector.current = false;
+        }}
+      />
     </div >
 
   );

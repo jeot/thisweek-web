@@ -4,7 +4,7 @@
 
 - [x] Show the new-project name warning only after the user interacts with the field.
 - [x] Remember a newly created project as the selected project after refresh.
-- [ ] On mobile, return to the project selector when creation is canceled from there.
+- [x] On mobile, return to the project selector when creation is canceled from there.
 - [ ] Investigate Chrome leaving fullscreen when canceling the unsaved-changes prompt opened with Escape; consider an in-app confirmation.
 - [ ] Simplify the project editor: remove the preview border and heading, remove the project icon, keep the color, and remove unnecessary titles or labels.
 
