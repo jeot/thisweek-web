@@ -21,6 +21,7 @@ import {
 } from "./ui/sheet";
 import { Json } from "@/lib/supabase/database.types";
 import { ProjectType } from "@/types/types";
+import { Trash } from "lucide-react";
 
 const PROJECT_NAME_MIN_LENGTH = 2;
 const PROJECT_NAME_MAX_LENGTH = 60;
@@ -124,10 +125,6 @@ export function ProjectEditorModal({ onCancelCreate, onCloseAutoFocus }: { onCan
   }, [open, editingProject, nameError, canSubmit]);
 
   function attemptClose() {
-    if (isDirty) {
-      const confirmDiscard = window.confirm("Discard unsaved project changes?");
-      if (!confirmDiscard) return;
-    }
     if (mode === "create") onCancelCreate();
     requestCloseProjectModal();
   }
@@ -245,7 +242,8 @@ export function ProjectEditorModal({ onCancelCreate, onCloseAutoFocus }: { onCan
             requestMoveProjectToTrash(editingProject.uuid);
           }}
         >
-          Move To Trash
+          <Trash />
+          Delete
         </Button>
       )}
       <Button type="button" variant="secondary" onClick={attemptClose}>Cancel</Button>
@@ -258,7 +256,13 @@ export function ProjectEditorModal({ onCancelCreate, onCloseAutoFocus }: { onCan
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={(o) => { if (!o) attemptClose(); }}>
-        <SheetContent side="bottom" className="h-dvh max-w-full overflow-auto rounded-none p-4" onEscapeKeyDown={(event) => event.stopPropagation()} onCloseAutoFocus={onCloseAutoFocus}>
+        <SheetContent
+          side="bottom"
+          className="h-dvh max-w-full overflow-auto rounded-none p-4"
+          onEscapeKeyDown={(event) => event.stopPropagation()}
+          onInteractOutside={(event) => event.preventDefault()}
+          onCloseAutoFocus={onCloseAutoFocus}
+        >
           <SheetHeader>
             <SheetTitle>{title}</SheetTitle>
             <SheetDescription>{subtitle}</SheetDescription>
@@ -280,7 +284,11 @@ export function ProjectEditorModal({ onCancelCreate, onCloseAutoFocus }: { onCan
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) attemptClose(); }}>
-      <DialogContent onEscapeKeyDown={(event) => event.stopPropagation()} onCloseAutoFocus={onCloseAutoFocus}>
+      <DialogContent
+        onEscapeKeyDown={(event) => event.stopPropagation()}
+        onInteractOutside={(event) => event.preventDefault()}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{subtitle}</DialogDescription>
