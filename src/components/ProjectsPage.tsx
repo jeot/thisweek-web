@@ -3,6 +3,7 @@ import { useAppLogic } from "@/store/appLogic";
 import { Button } from './ui/button';
 import { List, CirclePlus, FolderOpen, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { ProjectEditorModal } from './ProjectEditorModal';
+import { ProjectListItem } from './ProjectListItem';
 import { Json } from '@/lib/supabase/database.types';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from './ui/sheet';
@@ -123,39 +124,20 @@ export function ProjectsPage() {
     {projects.map((p) => {
       const meta = getProjectMeta(p.meta);
       const isActive = activeProjectUuid === p.uuid;
-      const variant = activeProjectUuid === p.uuid ? "project_active" : "project_inactive";
       return (
-        <div
+        <ProjectListItem
           key={p.uuid}
-          className={cn("relative flex border-b border-border/30 last:border-b-0",
-            "hover:bg-linear-to-r from-secondary",
-            isActive && `bg-linear-to-r from-blue-400 dark:from-blue-900`
-          )}
+          title={p.title}
+          color={meta.color}
+          icon={meta.icon}
+          active={isActive}
+          onSelect={(event) => {
+            event.stopPropagation();
+            requestProjectChange(p.uuid);
+            const state = useAppLogic.getState();
+            if (state.activeProjectUuid === p.uuid && state.projectSidebarView === 'active') onSelectorOpenChange(false);
+          }}
         >
-          <div
-            className="w-1 shrink-0"
-            style={{ backgroundColor: meta.color || "transparent" }}
-          />
-          <Button
-            size="project"
-            className="text-base flex-1 min-w-0 justify-start"
-            variant={variant}
-            onClick={(event) => {
-              event.stopPropagation();
-              requestProjectChange(p.uuid);
-              const state = useAppLogic.getState();
-              if (state.activeProjectUuid === p.uuid && state.projectSidebarView === 'active') onSelectorOpenChange(false);
-            }}>
-            {meta.icon && <span>{meta.icon}</span>}
-            {/*
-                  meta.color && (
-                  <span
-                    className="inline-block size-2.5 rounded-full border border-border/60"
-                    style={{ backgroundColor: meta.color }}
-                  />
-                )*/}
-            <span className="truncate">{p.title}</span>
-          </Button>
           {toggleDebugInfo && <div dir="ltr"
             className={cn("flex absolute right-0 top-0 text-xxs px-1 border-1 border-border")}>
             {/*<span className={cn("right-0 top-0 rounded-md", "text-pink-600")}>{p.ordering}</span>*/}
@@ -166,7 +148,7 @@ export function ProjectsPage() {
 
             )} >{p.ordering}</span>
           </div>}
-        </div>
+        </ProjectListItem>
       );
     })}
     <div className="text-sm mt-auto font-normal p-2 flex flex-col gap-2 border-t">

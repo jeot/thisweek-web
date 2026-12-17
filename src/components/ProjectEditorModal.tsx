@@ -1,7 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAppLogic } from "@/store/appLogic";
 import { Button } from "./ui/button";
-import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import {
   Dialog,
@@ -22,11 +21,12 @@ import {
 import { Json } from "@/lib/supabase/database.types";
 import { ProjectType } from "@/types/types";
 import { Trash } from "lucide-react";
+import { ProjectListItem } from "./ProjectListItem";
+import { getSmartTextDirection } from "@/lib/utils";
 
 const PROJECT_NAME_MIN_LENGTH = 2;
 const PROJECT_NAME_MAX_LENGTH = 60;
 const COLOR_OPTIONS = ["", "#6b7280", "#2563eb", "#16a34a", "#ca8a04", "#dc2626", "#7c3aed"];
-const ICON_OPTIONS = ["", "📁", "🚀", "🧠", "🎯", "📝", "💼", "🔧"];
 
 type DraftState = {
   title: string;
@@ -146,48 +146,42 @@ export function ProjectEditorModal({ onCancelCreate, onCloseAutoFocus }: { onCan
 
   const body = (
     <div className="flex flex-col gap-4">
-      <div className="rounded-md border p-3">
-        <p className="text-xs text-muted-foreground mb-2">Preview</p>
-        <div className="flex items-center gap-2">
-          <span className="text-lg">{draft.icon || "📁"}</span>
-          <span
-            className="inline-block size-3 rounded-full border"
-            style={{ backgroundColor: draft.color || "#9ca3af" }}
-          />
-          <span className="font-medium truncate">{trimmedTitle || "Untitled Project"}</span>
-        </div>
-      </div>
-
       <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium" htmlFor="project-title">Name {nameError && <span id="project-title-error" className="text-xs text-destructive font-normal">({nameError})</span>}</label>
-        <Input
-          id="project-title"
-          value={draft.title}
-          autoFocus
-          placeholder="Project name..."
-          aria-invalid={Boolean(nameError)}
-          aria-describedby={nameError ? "project-title-error" : undefined}
-          onChange={(e) => {
-            setNameChanged(true);
-            setDraft((x) => ({ ...x, title: e.target.value }));
+        <label className="sr-only" htmlFor="project-title">Project name</label>
+        <ProjectListItem
+          title={draft.title}
+          color={draft.color}
+          icon={draft.icon}
+          active
+          showActiveBackground={false}
+          titleInput={{
+            id: "project-title",
+            autoFocus: true,
+            placeholder: "Project name...",
+            "aria-invalid": Boolean(nameError),
+            "aria-describedby": nameError ? "project-title-error" : undefined,
+            onChange: (e) => {
+              setNameChanged(true);
+              setDraft((x) => ({ ...x, title: e.target.value }));
+            },
           }}
         />
-
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium" htmlFor="project-description">Description</label>
+        <label className="text-sm font-medium ms-2" htmlFor="project-description">Description</label>
         <Textarea
           id="project-description"
           value={draft.description}
+          dir={getSmartTextDirection(draft.description)}
           placeholder="Optional project description..."
           rows={3}
           onChange={(e) => setDraft((x) => ({ ...x, description: e.target.value }))}
         />
       </div>
 
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium">Color</p>
+      <fieldset className="flex flex-col gap-1 m-1">
+        <legend className="sr-only">Project color</legend>
         <div className="flex flex-wrap gap-2">
           {COLOR_OPTIONS.map((color) => {
             const selected = draft.color === color;
@@ -195,37 +189,20 @@ export function ProjectEditorModal({ onCancelCreate, onCloseAutoFocus }: { onCan
               <button
                 key={color || "none"}
                 type="button"
-                className={`size-7 rounded-full border ${selected ? "ring-2 ring-primary ring-offset-2" : ""}`}
+                className={`size-7 rounded-full border border-border ${selected ? "ring-4 ring-primary ring-offset-0" : ""}`}
                 style={{ backgroundColor: color || "transparent" }}
                 aria-label={color || "No color"}
+                aria-pressed={selected}
                 onClick={() => setDraft((x) => ({ ...x, color }))}
               >
-                {!color && <span className="text-xs">X</span>}
+                {!color && <span className="text-xs">&nbsp;</span>}
               </button>
             );
           })}
         </div>
-      </div>
+      </fieldset>
 
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium">Icon</p>
-        <div className="flex flex-wrap gap-2">
-          {ICON_OPTIONS.map((icon) => {
-            const selected = draft.icon === icon;
-            return (
-              <button
-                key={icon || "none"}
-                type="button"
-                className={`h-8 min-w-8 rounded border px-2 ${selected ? "border-primary bg-primary/10" : ""}`}
-                aria-label={icon || "No icon"}
-                onClick={() => setDraft((x) => ({ ...x, icon }))}
-              >
-                {icon || "None"}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {nameError && <span id="project-title-error" className="text-xs text-destructive">{nameError}</span> || <span className="text-xs text-destructive">&nbsp;</span>}
     </div>
   );
 
@@ -265,7 +242,7 @@ export function ProjectEditorModal({ onCancelCreate, onCloseAutoFocus }: { onCan
         >
           <SheetHeader>
             <SheetTitle>{title}</SheetTitle>
-            <SheetDescription>{subtitle}</SheetDescription>
+            <SheetDescription className="sr-only">{subtitle}</SheetDescription>
           </SheetHeader>
           <form
             className="mt-4"
@@ -291,7 +268,7 @@ export function ProjectEditorModal({ onCancelCreate, onCloseAutoFocus }: { onCan
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{subtitle}</DialogDescription>
+          <DialogDescription className="sr-only">{subtitle}</DialogDescription>
         </DialogHeader>
         <form
           onSubmit={(e) => {
