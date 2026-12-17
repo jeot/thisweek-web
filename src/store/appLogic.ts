@@ -377,6 +377,7 @@ export const useAppLogic = create<AppLogic>((set, get) => ({
 			async_createNewProject(title)
 				.then((uuid) => {
 					if (uuid === null) return;
+					useOtherConfigs.getState().setCurrentProject(uuid, true);
 					set({
 						modalView: null,
 						projectEditorProjectUuid: null,
@@ -437,6 +438,7 @@ export const useAppLogic = create<AppLogic>((set, get) => ({
 					async_getProjectByUuid(uuid)
 						.then((createdProject) => {
 							if (!createdProject) {
+								useOtherConfigs.getState().setCurrentProject(uuid, true);
 								set({
 									modalView: null,
 									projectEditorProjectUuid: null,
@@ -448,6 +450,7 @@ export const useAppLogic = create<AppLogic>((set, get) => ({
 							createdProject.meta = buildProjectMeta({ description, color, icon });
 							async_saveProject(createdProject)
 								.then(() => {
+									useOtherConfigs.getState().setCurrentProject(uuid, true);
 									set({
 										modalView: null,
 										projectEditorProjectUuid: null,
