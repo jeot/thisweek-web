@@ -28,7 +28,7 @@ export function ProjectListItem({ title, color, icon, active = false, showActive
       "relative flex",
       // "border-b border-border/30 last:border-b-0",
     )}>
-      {color && <div className="w-2 shrink-0" style={{ backgroundColor: color || "transparent" }} /> || <div className="w-0 shrink-0" />}
+      {color && <div className="w-1 shrink-0" style={{ backgroundColor: color || "transparent" }} /> || <div className="w-0 shrink-0" />}
       <Button
         asChild={!onSelect}
         size="project"

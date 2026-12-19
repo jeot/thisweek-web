@@ -183,7 +183,7 @@ export function ProjectsPage() {
   return (
     <div ref={containerRef} className="flex flex-row justify-self-stretch h-full">
       {/* The desktop project sidebar and mobile selector share the same actions. */}
-      <div id="project-sidebar" className="hidden sm:flex flex-none p-0 pb-2 flex-col gap-0 border-e font-normal text-sm overflow-y-auto"
+      <div id="project-sidebar" className="hidden sm:flex flex-none p-0 flex-col gap-0 border-e font-normal text-sm overflow-y-auto"
         style={{ width: sidebarWidth }}
         onClick={() => {
           console.log("project list-page click...");
@@ -235,7 +235,7 @@ export function ProjectsPage() {
           <SheetHeader className="border-b pr-12">
             <SheetTitle>Projects</SheetTitle>
           </SheetHeader>
-          <div className="flex flex-1 min-h-0 flex-col overflow-y-auto pb-2 text-sm font-normal" onClick={eventProjectPageClicked}>
+          <div className="flex flex-1 min-h-0 flex-col overflow-y-auto text-sm font-normal" onClick={eventProjectPageClicked}>
             {projectList}
           </div>
         </SheetContent>
