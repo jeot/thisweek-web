@@ -1,6 +1,5 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
-import { MILLISECONDS_IN_WEEK } from '@/lib/week';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -45,9 +44,20 @@ export function getSmartTextDirection(text: string): 'ltr' | 'rtl' {
 }
 
 export function timeToISO(time?: number | string, weekOffset: number = 0) {
-  const base = time !== undefined ? new Date(time).getTime() : Date.now();
-  const ts = base + weekOffset * MILLISECONDS_IN_WEEK;
-  return new Date(ts).toISOString();
+  const date = new Date(time ?? Date.now());
+  // Shift by local calendar days. A fixed 168 hours can land in the wrong
+  // week near midnight when daylight saving time starts or ends.
+  if (weekOffset !== 0) {
+    const weekday = date.getDay();
+    date.setDate(date.getDate() + weekOffset * 7);
+    // Some zones skip the last hour of the day. If the requested local
+    // time rolled into tomorrow, use the last instant of the intended day.
+    if (date.getDay() !== weekday) {
+      const midnight = date.setHours(0, 0, 0, 0);
+      date.setTime(midnight - 1);
+    }
+  }
+  return date.toISOString();
 }
 
 export function oneSecondLess(isoTime: string) {
