@@ -7,7 +7,7 @@
 - [x] On mobile, return to the project selector when creation is canceled from there.
 - [x] Remove the unsaved-changes alert to avoid the Chrome fullscreen issue.
 - [x] Simplify the project editor: remove the preview border and heading, remove the project icon, keep the color, and remove unnecessary titles or labels.
-- [ ] check the project title header layout
+- [x] check the project title header layout
 
 ## Deletion and Trash
 

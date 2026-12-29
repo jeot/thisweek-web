@@ -5,7 +5,7 @@ import { List, CirclePlus, FolderOpen, Pencil, RotateCcw, Trash2 } from 'lucide-
 import { ProjectEditorModal } from './ProjectEditorModal';
 import { ProjectListItem } from './ProjectListItem';
 import { Json } from '@/lib/supabase/database.types';
-import { cn } from '@/lib/utils';
+import { cn, getSmartTextDirection } from '@/lib/utils';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from './ui/sheet';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { MAX_PROJECT_SIDEBAR_WIDTH, MIN_PROJECT_SIDEBAR_WIDTH } from '@/lib/appConfigDb';
@@ -192,6 +192,7 @@ export function ProjectsPage() {
       >
         {projectList}
       </div>
+      {/* Overlay the resize handle on the content edge so the header extends behind it. */}
       <div
         role="separator"
         aria-label="Resize project sidebar"
@@ -202,7 +203,7 @@ export function ProjectsPage() {
         aria-valuenow={sidebarWidth}
         aria-valuetext={`${sidebarWidth} pixels`}
         tabIndex={0}
-        className="hidden sm:flex w-2 flex-none items-center justify-center cursor-col-resize touch-none select-none hover:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+        className="relative z-20 hidden sm:flex w-2 sm:-mr-2 flex-none items-center justify-center cursor-col-resize touch-none select-none hover:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
         onPointerDown={(event) => {
           if (event.button !== 0 || !event.isPrimary) return;
           event.preventDefault();
@@ -240,21 +241,24 @@ export function ProjectsPage() {
           </div>
         </SheetContent>
       </Sheet>
-      {/* the right project content */}
-      <div className="flex-1 min-w-0 p-4 overflow-y-auto">
+
+      {/* the project content - right side */}
+      <div className="flex-1 min-w-0 p-0 overflow-y-auto">
         <div
-          className="flex flex-col w-full min-h-full flex-1 gap-2 items-center"
+          className="flex flex-col w-full min-h-full flex-1 gap-0 items-center"
           onClick={(event) => {
             event.stopPropagation();
             console.log("project main-page click...");
             eventProjectPageClicked();
           }}
         >
-          <div className={cn("sticky top-0 z-10 bg-background w-full max-w-full @sm:max-w-md @md:max-w-xl flex gap-2 p-2 items-center", (projectSidebarView !== 'active' || !activeProjectUuid) && "sm:hidden")}>
+          <div className={cn("sticky top-0 z-10 bg-muted w-full flex gap-2 p-2 items-center",
+            (projectSidebarView !== 'active' || !activeProjectUuid) && "sm:hidden")}
+          >
             <div className="w-9 shrink-0" aria-hidden="true" />
             <Button
               id="mobile-project-selector-trigger"
-              variant="secondary"
+              variant="outline"
               className="flex flex-1 justify-between min-w-0 gap-2 text-lg font-semibold sm:hidden"
               onClick={(event) => {
                 event.stopPropagation();
@@ -265,10 +269,10 @@ export function ProjectsPage() {
               aria-expanded={selectorOpen}
             >
               <List className='' />
-              <span className="truncate">{projectTitle}</span>
+              <span dir={getSmartTextDirection(projectTitle)} className="truncate">{projectTitle}</span>
               <span className=''>&nbsp;</span>
             </Button>
-            <h2 className="hidden sm:block flex-1 min-w-0 truncate text-center text-lg font-semibold">{projectTitle}</h2>
+            <h2 dir={getSmartTextDirection(projectTitle)} className="hidden sm:block flex-1 min-w-0 truncate text-center text-lg font-semibold">{projectTitle}</h2>
             {projectSidebarView === 'active' && activeProjectUuid ? (
               <Button
                 size="icon"
@@ -285,9 +289,10 @@ export function ProjectsPage() {
               </Button>
             ) : <div className="w-9 shrink-0" aria-hidden="true" />}
           </div>
+
           {/* container for list of items */}
           {projectSidebarView === 'active' && activeProjectUuid && <>
-            <ListOfItemsContainer className="" items={items} newEdit={editingNewItem} existingEdit={editingExistingItem} modifiable category='project' />
+            <ListOfItemsContainer className="p-3" items={items} newEdit={editingNewItem} existingEdit={editingExistingItem} modifiable category='project' />
           </>}
           {projectSidebarView === 'active' && !activeProjectUuid &&
             <p className="m-auto text-muted-foreground">Select a Project/List</p>}
@@ -324,8 +329,8 @@ export function ProjectsPage() {
               ))}
             </div>}
         </div>
-
       </div>
+
       <ProjectEditorModal
         onCancelCreate={() => { returnToSelector.current = createdFromSelector.current; }}
         onCloseAutoFocus={(event) => {
