@@ -1,2 +1,4 @@
-onlyBuiltDependencies:
-  - supabase
+allowBuilds:
+  '@tailwindcss/oxide': true
+  esbuild: true
+  supabase: true

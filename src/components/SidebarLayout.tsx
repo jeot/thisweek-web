@@ -2,7 +2,8 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetTrigger, SheetContent, SheetClose, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import { Menu, CheckCheck, Settings } from "lucide-react"
-// import { CalendarHeart, ListTodo } from "lucide-react"
+import { BriefcaseBusiness } from "lucide-react"
+// import { CalendarHeart } from "lucide-react"
 import { Moon, Sun } from 'lucide-react';
 import HeaderContent from "./HeaderContent";
 import { PageViewType } from "@/types/types";
@@ -14,8 +15,6 @@ import { useOtherConfigs } from "@/store/otherConfigs";
 
 export function SidebarLayout({ children, activeView, title }: { children: React.ReactNode, activeView: PageViewType, title: string }) {
 
-  activeView; // unused variable
-
   const [open, setOpen] = useState(false); // only for sheet on mobile
   const collapsed = useOtherConfigs((state) => state.sidebarCollapsed);
   const setCollapsed = useOtherConfigs((state) => state.setSidebarCollapsed);
@@ -26,11 +25,10 @@ export function SidebarLayout({ children, activeView, title }: { children: React
   const requestPageViewChange = useAppLogic((state) => state.requestPageViewChange);
 
   const ThemeIcon = (theme.mode === 'light') ? Moon : Sun;
-
   const menuItems = [
     { icon: CheckCheck, label: "This Week", onClick: () => { requestPageViewChange('This Week') } },
+    { icon: BriefcaseBusiness, label: "Projects", onClick: () => { requestPageViewChange('Projects') } },
     // { icon: CalendarHeart, label: "Year 2025", onClick: () => { requestPageViewChange('This Year') } },
-    // { icon: ListTodo, label: "Projects", onClick: () => { requestPageViewChange('Projects') } },
     { icon: null, label: "Spacer", onClick: () => { } },
     { icon: Settings, label: "Settings", onClick: () => { requestPageViewChange('Settings') } },
     { icon: ThemeIcon, label: theme.mode === 'light' ? 'Dark' : 'Light', onClick: () => toggleTheme() },
@@ -47,7 +45,7 @@ export function SidebarLayout({ children, activeView, title }: { children: React
         <Button
           variant="ghost"
           size="icon"
-          className="w-auto justify-center px-2 py-6 rounded-none"
+          className="w-auto justify-center px-2 py-6 rounded-none text-muted"
           onClick={() => {
             setCollapsed(!collapsed)
             // hack: the TextareaAutosize used in <Item> only listens to resize event
@@ -91,7 +89,7 @@ export function SidebarLayout({ children, activeView, title }: { children: React
               <SheetTrigger asChild>
                 <Button
                   variant="ghost" size="icon"
-                  className="w-14 justify-center px-2 py-6 rounded-none"
+                  className="text-muted w-14 justify-center px-2 py-6 rounded-none"
                   onClick={() => setOpen(true)}
                 >
                   <Menu />

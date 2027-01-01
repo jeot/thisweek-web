@@ -3,6 +3,7 @@ import { CalendarType } from "./calendarLocales";
 
 
 export type PageViewType = 'This Week' | 'This Year' | 'Projects' | 'Settings';
+export type ModalViewType = 'ProjectEditor' | null;
 
 // export type Action = 'today' | 'up' | 'down' | 'left' | 'right' | 'move_up' | 'move_down' | 'move_left' | 'move_right' | 'delete' | 'edit_start' | 'edit_end' | 'edit_select_all' | 'copy' | 'paste' | 'copy_all_items_text' | 'toggle_theme' | 'toggle_status' | 'toggle_type' | 'paste_above' | 'cancel' | 'create' | 'create_above' | 'todo';
 export const actions = [
@@ -97,27 +98,40 @@ export interface ItemType {
   ciphertext: string | null; // for encryption
   keyVersion: number; // for encryption
 
-  // future: syncing
+  // syncing
   createdAt: string;
   modifiedAt: string;
-  deletedAt: string | null; // future: for deleting items with syncing
+  deletedAt: string | null; // for deleting items with syncing
   version: number; // future: for syncing, conflict resolution, versioning, colaboration.
   syncedAt: string | null; // only for debugging
   modifiedBy: string // device ID
 }
 
-// future: projects table
-/*
-interface ProjectType {
-  id: number;        // primary key
-  uuid: string;      // optional: for syncing if needed
+// projects table
+export interface ProjectType {
+  uuid: string;      // for syncing (main reference uuid)
   title: string;
-  color: string;     // optional, for UI
-  icon: string;      // optional
-  createdAt: number;
-  modifiedAt: number;
+  userId: string | null; // null if local, or real user UID when logged in (the owner?)
+
+  parent: string | null; // future: reference to uuid. is this project a child (sub-project) of another project?
+  ordering: number | null;    // future
+  pinned: boolean; // future
+  meta: Json | null; // future: for rare/experimental fields, e.g., colors, icon,...
+
+  // future: encryption
+  iv: string | null; // iv for encryption
+  isEncrypted: boolean; // for encryption
+  ciphertext: string | null; // for encryption
+  keyVersion: number; // for encryption
+
+  // syncing
+  createdAt: string;
+  modifiedAt: string;
+  deletedAt: string | null;
+  version: number;
+  syncedAt: string | null; // only for debugging
+  modifiedBy: string // device ID
 }
-*/
 
 export interface DeviceInfo {
   key: string;     // always "deviceId" (you could use enum too)
@@ -132,7 +146,7 @@ export interface UserInfo {
 
 // to hold sync parameters (for incremental sync)
 export interface SyncInfo {
-  key: 'syncinfo';
+  key: string;
   lastRemoteSyncIsoTime: string;
 }
 
@@ -142,4 +156,3 @@ export interface EncryptionKeyEntry {
   encryptedKey: string; // base64 string
   iv: string;           // base64 string
 }
-

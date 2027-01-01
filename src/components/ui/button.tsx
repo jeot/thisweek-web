@@ -10,11 +10,11 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
+          "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 overflow-hidden",
         destructive:
-          "bg-destructive text-white shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
+          "bg-destructive text-white shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/70 dark:hover:bg-destructive/60",
         outline:
-          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
+          "border bg-input/30 shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
         secondary:
           "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
         ghost:
@@ -25,7 +25,11 @@ const buttonVariants = cva(
           "bg-none hover:bg-none hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
         shk:
-          "hover:shadow-xs hover:border hover:border-s-4 border-indigo-500 hover:text-accent-foreground",
+          "hover:shadow-xs hover:border hover:border-s-4 border-indigo-500 hover:text-accent-foreground overflow-hidden",
+        project_inactive:
+          "border-none font-normal md:text-base hover:shadow-xs border-none overflow-hidden transition-none",
+        project_active:
+          "border-none font-bold md:text-base shadow-xs overflow-hidden transition-none",
       },
       size: {
         shk: "h-9 w-9 px-2 py-2 has-[>svg]:px-2",
@@ -33,6 +37,7 @@ const buttonVariants = cva(
         sm: "h-8 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5",
         lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
         icon: "size-9",
+        project: "h-9 px-2 py-2 rounded-none has-[>svg]:px-3",
       },
     },
     defaultVariants: {

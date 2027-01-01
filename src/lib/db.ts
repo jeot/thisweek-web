@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import { DeviceInfo, EncryptionKeyEntry, ItemType, SyncInfo, UserInfo } from "@/types/types"
+import { DeviceInfo, EncryptionKeyEntry, ItemType, SyncInfo, UserInfo, ProjectType } from "@/types/types"
 
 const db = new Dexie('ThisWeekDatabase') as Dexie & {
   items: EntityTable<
@@ -14,6 +14,7 @@ const db = new Dexie('ThisWeekDatabase') as Dexie & {
   userInfo: EntityTable<UserInfo, 'key'>;
   syncInfo: EntityTable<SyncInfo, 'key'>;
   encryptionKeys: EntityTable<EncryptionKeyEntry, 'id'>;
+  projects: EntityTable<ProjectType, 'uuid'>;
 };
 
 db.version(2).stores({
@@ -95,6 +96,10 @@ db.version(10).upgrade((tx) => {
   });
 });
 
+db.version(11).stores({
+  projects: 'uuid'
+});
+
 // use this for being fast and not async
 let cachedDeviceId: string | null = null;
 
@@ -164,30 +169,35 @@ export async function async_updatePartialUserInfo(update: Partial<Omit<UserInfo,
   }
 }
 
-export const DEFAULT_SYNCINFO: SyncInfo = {
-  key: 'syncinfo',
-  lastRemoteSyncIsoTime: '1985-10-26T08:21:00.000Z'
+const FIRST_REMOTE_SYNC_ISO_TIME = '1985-10-26T08:21:00.000Z';
+
+function getDefaultSyncInfo(key: string): SyncInfo {
+  return {
+    key,
+    lastRemoteSyncIsoTime: FIRST_REMOTE_SYNC_ISO_TIME,
+  };
 }
 
-export async function async_getSyncInfo(): Promise<SyncInfo> {
+export async function async_getSyncInfoByKey(key: string): Promise<SyncInfo> {
   try {
-    const stored = await db.syncInfo.get('syncinfo');
+    const stored = await db.syncInfo.get(key);
     if (stored) {
-      return { ...DEFAULT_SYNCINFO, ...stored };
+      return { ...getDefaultSyncInfo(key), ...stored };
     } else {
-      await db.syncInfo.put(DEFAULT_SYNCINFO);
-      return DEFAULT_SYNCINFO;
+      const defaultSyncInfo = getDefaultSyncInfo(key);
+      await db.syncInfo.put(defaultSyncInfo);
+      return defaultSyncInfo;
     }
   } catch (err) {
     console.log("catch error: ", err);
-    return DEFAULT_SYNCINFO;
+    return getDefaultSyncInfo(key);
   }
 }
 
-export async function async_updatePartialSyncInfo(update: Partial<Omit<SyncInfo, 'key'>>) {
+export async function async_updatePartialSyncInfoByKey(key: string, update: Partial<Omit<SyncInfo, 'key'>>) {
   try {
-    await db.syncInfo.update('syncinfo', update);
-    console.log("updated syncInfo.lastRemoteSyncIsoTime to: ", update.lastRemoteSyncIsoTime);
+    await db.syncInfo.put({ ...(await async_getSyncInfoByKey(key)), ...update, key });
+    console.log(`updated ${key}.lastRemoteSyncIsoTime to: `, update.lastRemoteSyncIsoTime);
   } catch (err) {
     console.log("err! updated syncInfo: ", err);
   }

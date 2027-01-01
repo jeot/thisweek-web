@@ -41,36 +41,35 @@ const list: Array<{
   type: 'todo' | 'note';
   status: 'done' | 'undone' | 'pending' | 'blocked' | 'canceled';
 }> = [
-    { id: 1, type: 'todo', status: 'done', title: "Open source" },
-    { id: 2, type: 'todo', status: 'done', title: "Weekly planning with todos ☑️ and notes 📝" },
-    { id: 3, type: 'todo', status: 'done', title: "Works offline — data is stored in your browser" },
+    { id: 1, type: 'todo', status: 'done', title: "It's open-source" },
+    { id: 2, type: 'todo', status: 'done', title: "Weekly planning — todos ☑️ and notes 📝" },
+    { id: 3, type: 'todo', status: 'done', title: "Offline first — data is stored in your browser" },
     { id: 4, type: 'todo', status: 'done', title: "Multiple calendars and locales 🌐" },
     { id: 5, type: 'todo', status: 'done', title: "Display secondary calendar dates" },
-    { id: 6, type: 'todo', status: 'undone', title: "Sync across multiple devices 📱 🔄 💻" },
+    { id: 6, type: 'todo', status: 'done', title: "Sync across multiple devices 🔄 📱 💻" },
     {
       id: 7, type: 'todo', status: 'undone', title:
         `Nested todos/notes
 \t🟡 Add sub-items to individual todos/notes
 \t🟡 Group items under custom headings`
     },
-    { id: 8, type: 'todo', status: 'undone', title: "🗂️ Lists and Project-like organization" },
+    { id: 8, type: 'todo', status: 'done', title: "Lists and projects 🗂️" },
     { id: 9, type: 'todo', status: 'undone', title: "🎯 Yearly goals and objectives" },
     {
       id: 10, type: 'note', status: 'undone', title:
-        `Notes 📝
-Your data stays on your device.
+        `Your data is stored in your browser. Sign in to sync across devices.
 Built with React, TS, and love ❤️
-Feedback is always welcome.`
+— by Shamim Keshani`
     },
   ];
 
 function List({ className }: { className?: string }) {
   const items = list.map((i) => {
-    let item = createNewItem();
+    let item = createNewItem('project');
     item = { ...item, category: "project", ...i }
     return item;
   });
-  return <ListOfItemsContainer className={className} items={items} header="What is ThisWeek App?" />
+  return <ListOfItemsContainer className={className} items={items} category='project' header="What is ThisWeek App?" />
 }
 
 export function SettingsAbout() {
@@ -91,7 +90,9 @@ export function SettingsAbout() {
 
       <List className="mt-6 md:w-md" />
 
-      <p className="mt-6 text-center text-sm"><a target="_blank" href="https://thisweek.me/">[Website]</a>&nbsp;<a target="_blank" href="https://github.com/jeot/thisweek-web">[GitHub]</a></p>
+      <p className="mt-6 text-center text-sm">
+        Have an idea? Share it on <a className="underline underline-offset-2" target="_blank" href="https://github.com/jeot/thisweek-web">GitHub</a>.
+      </p>
     </div>
   );
 }
