@@ -12,8 +12,7 @@ import {
 	async_getProjectByUuid,
 	async_saveProject,
 	async_deleteProjectSoft,
-	async_restoreProjectSoft,
-	async_deleteProjectHard
+	async_restoreProjectSoft
 } from '@/lib/items';
 import { Action } from '@/types/types';
 import { useCalendarConfig } from './calendarConfig';
@@ -130,7 +129,6 @@ type AppLogic = {
 	requestSaveProjectEditor: (payload: { title: string, description?: string, color?: string, icon?: string }) => void;
 	requestMoveProjectToTrash: (projectUuid: string) => void;
 	requestRestoreProjectFromTrash: (projectUuid: string) => void;
-	requestDeleteProjectPermanently: (projectUuid: string) => void;
 	requestProjectSidebarViewChange: (view: ProjectSidebarViewType) => void;
 	requestChangeSelectedItemById: (id: number | null) => void;
 	requestMoveItemUpOrDown: (item: ItemType, offset: number) => void;
@@ -184,8 +182,35 @@ export const useAppLogic = create<AppLogic>((set, get) => ({
 	unsyncedCount: { items: 0, projects: 0 },
 	setWeeklyItemsForced: (items) => set({ weeklyItems: items }),
 	setProjectItemsForced: (items) => set({ projectItems: items }),
-	setProjectsForced: (projects: ProjectType[]) => set({ projects: projects }),
-	setTrashedProjectsForced: (projects: ProjectType[]) => set({ trashedProjects: projects }),
+	setProjectsForced: (projects: ProjectType[]) => set((state) => {
+		const editedProjectMissing = state.modalView === 'ProjectEditor'
+			&& state.projectEditorMode === 'edit'
+			&& state.projectEditorProjectUuid !== null
+			&& !projects.some((project) => project.uuid === state.projectEditorProjectUuid);
+		return editedProjectMissing
+			? { projects, modalView: null, projectEditorProjectUuid: null }
+			: { projects };
+	}),
+	setTrashedProjectsForced: (projects: ProjectType[]) => {
+		const state = get();
+		const itemBelongsToDeletedProject = (item: ItemType | null) => item !== null
+			&& item.category === 'project'
+			&& item.projectId !== null
+			&& projects.some((project) => project.uuid === item.projectId && Boolean(project.deletedAt));
+		const discardedNewItem = itemBelongsToDeletedProject(state.editingNewItem) ? state.editingNewItem : null;
+		const discardedExistingItem = itemBelongsToDeletedProject(state.editingExistingItem) ? state.editingExistingItem : null;
+
+		set({
+			trashedProjects: projects,
+			...(discardedNewItem && { editingNewItem: null }),
+			...(discardedExistingItem && { editingExistingItem: null }),
+			...((discardedNewItem || discardedExistingItem) && { editingCaretPosition: null }),
+			...(discardedExistingItem && state.selectedId === discardedExistingItem.id && { selectedId: null }),
+		});
+
+		if (discardedNewItem) void async_deleteDraftItem('editing_new', discardedNewItem.uuid);
+		if (discardedExistingItem) void async_deleteDraftItem('editing_existing', discardedExistingItem.uuid);
+	},
 	setEditingNewItemsForced: (item) => {
 		set({ editingNewItem: item });
 		if (item) set({ weekReference: item.scheduledAt });
@@ -511,20 +536,6 @@ export const useAppLogic = create<AppLogic>((set, get) => ({
 			.then((result) => {
 				if (!result) return;
 				set({ projectSidebarView: 'active' });
-			})
-			.catch((err) => console.log("err:", err));
-	},
-	requestDeleteProjectPermanently: (projectUuid: string) => {
-		const logic = get();
-		if (!logic.easyCheckForCancelingUnchangedEditingItemOrWiggle()) return;
-		const project = logic.trashedProjects.find((p) => p.uuid === projectUuid) || null;
-		if (!project) return;
-		async_deleteProjectHard(project)
-			.then((result) => {
-				if (!result) return;
-				if (logic.projectEditorProjectUuid === projectUuid) {
-					set({ modalView: null, projectEditorProjectUuid: null });
-				}
 			})
 			.catch((err) => console.log("err:", err));
 	},

@@ -1,7 +1,7 @@
 import { ListOfItemsContainer } from '@/components/ListOfItems';
 import { useAppLogic } from "@/store/appLogic";
 import { Button } from './ui/button';
-import { List, CirclePlus, FolderOpen, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { List, CirclePlus, Pencil } from 'lucide-react';
 import { ProjectEditorModal } from './ProjectEditorModal';
 import { ProjectListItem } from './ProjectListItem';
 import { Json } from '@/lib/supabase/database.types';
@@ -39,20 +39,14 @@ export function ProjectsPage() {
   const eventProjectPageClicked = useAppLogic((state) => state.eventProjectPageClicked);
   const requestCreateNewProjectModal = useAppLogic((state) => state.requestCreateNewProjectModal);
   const requestEditProjectModal = useAppLogic((state) => state.requestEditProjectModal);
-  const requestRestoreProjectFromTrash = useAppLogic((state) => state.requestRestoreProjectFromTrash);
-  const requestDeleteProjectPermanently = useAppLogic((state) => state.requestDeleteProjectPermanently);
-  const requestProjectSidebarViewChange = useAppLogic((state) => state.requestProjectSidebarViewChange);
   const items = useAppLogic((state) => state.projectItems);
   const projects = useAppLogic((state) => state.projects);
-  const trashedProjects = useAppLogic((state) => state.trashedProjects);
-  const projectSidebarView = useAppLogic((state) => state.projectSidebarView);
   const activeProjectUuid = useAppLogic((state) => state.activeProjectUuid);
   const editingNewItem = useAppLogic((state) => state.editingNewItem);
   const editingExistingItem = useAppLogic((state) => state.editingExistingItem);
   const toggleDebugInfo = useAppLogic((s) => s.toggleDebugInfo);
-  const projectTitle = projectSidebarView === 'trash'
-    ? 'Trash'
-    : projects.find((project) => project.uuid === activeProjectUuid)?.title || 'Select a Project/List';
+  const activeProject = projects.find((project) => project.uuid === activeProjectUuid);
+  const projectTitle = activeProject?.title || 'Select a Project/List';
 
   const maxSidebarWidth = containerWidth === null
     ? MAX_PROJECT_SIDEBAR_WIDTH
@@ -135,7 +129,7 @@ export function ProjectsPage() {
             event.stopPropagation();
             requestProjectChange(p.uuid);
             const state = useAppLogic.getState();
-            if (state.activeProjectUuid === p.uuid && state.projectSidebarView === 'active') onSelectorOpenChange(false);
+            if (state.activeProjectUuid === p.uuid) onSelectorOpenChange(false);
           }}
         >
           {toggleDebugInfo && <div dir="ltr"
@@ -164,18 +158,6 @@ export function ProjectsPage() {
           }
         }}>
         <CirclePlus />Project/List
-      </Button>
-      <Button
-        className="w-full"
-        variant={projectSidebarView === 'trash' ? "secondary" : "outline"}
-        onClick={(event) => {
-          event.stopPropagation();
-          const nextView = projectSidebarView === 'trash' ? 'active' : 'trash';
-          requestProjectSidebarViewChange(nextView);
-          if (useAppLogic.getState().projectSidebarView === nextView) onSelectorOpenChange(false);
-        }}
-      >
-        <Trash2 />Trash ({trashedProjects.length})
       </Button>
     </div>
   </>;
@@ -253,7 +235,7 @@ export function ProjectsPage() {
           }}
         >
           <div className={cn("sticky top-0 z-10 bg-muted w-full flex gap-2 p-2 items-center",
-            (projectSidebarView !== 'active' || !activeProjectUuid) && "sm:hidden")}
+            !activeProject && "sm:hidden")}
           >
             <div className="w-9 shrink-0" aria-hidden="true" />
             <Button
@@ -273,7 +255,7 @@ export function ProjectsPage() {
               <span className=''>&nbsp;</span>
             </Button>
             <h2 dir={getSmartTextDirection(projectTitle)} className="hidden sm:block flex-1 min-w-0 truncate text-center text-lg font-semibold">{projectTitle}</h2>
-            {projectSidebarView === 'active' && activeProjectUuid ? (
+            {activeProject ? (
               <Button
                 size="icon"
                 variant="ghost"
@@ -282,7 +264,7 @@ export function ProjectsPage() {
                 title="Edit project"
                 onClick={(event) => {
                   event.stopPropagation();
-                  requestEditProjectModal(activeProjectUuid);
+                  requestEditProjectModal(activeProject.uuid);
                 }}
               >
                 <Pencil className="size-4" />
@@ -291,43 +273,11 @@ export function ProjectsPage() {
           </div>
 
           {/* container for list of items */}
-          {projectSidebarView === 'active' && activeProjectUuid && <>
+          {activeProject && <>
             <ListOfItemsContainer className="p-3" items={items} newEdit={editingNewItem} existingEdit={editingExistingItem} modifiable category='project' />
           </>}
-          {projectSidebarView === 'active' && !activeProjectUuid &&
+          {!activeProject &&
             <p className="m-auto text-muted-foreground">Select a Project/List</p>}
-          {projectSidebarView === 'trash' &&
-            <div className="w-full max-w-2xl mx-auto flex flex-col gap-2">
-              <p className="text-sm text-muted-foreground">Trash ({trashedProjects.length})</p>
-              {trashedProjects.length === 0 &&
-                <div className="border rounded-md p-4 text-sm text-muted-foreground">Trash is empty.</div>}
-              {trashedProjects.map((p) => (
-                <div key={p.uuid} className="border rounded-md p-3 flex items-center gap-2">
-                  <FolderOpen className="size-4 text-muted-foreground" />
-                  <span className="truncate flex-1">{p.title}</span>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      requestRestoreProjectFromTrash(p.uuid);
-                    }}
-                  >
-                    <RotateCcw className="size-4" />Restore
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    onClick={() => {
-                      const confirmed = window.confirm(`Delete "${p.title}" permanently? This will also remove its items.`);
-                      if (!confirmed) return;
-                      requestDeleteProjectPermanently(p.uuid);
-                    }}
-                  >
-                    <Trash2 className="size-4" />Delete
-                  </Button>
-                </div>
-              ))}
-            </div>}
         </div>
       </div>
 

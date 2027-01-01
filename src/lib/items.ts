@@ -23,9 +23,16 @@ export async function async_saveDraftItem(item: ItemType, editingKey: editingKey
 }
 
 // clear editing item
-export async function async_deleteDraftItem(editingKey: editingKeyType): Promise<boolean> {
+export async function async_deleteDraftItem(editingKey: editingKeyType, expectedUuid?: string): Promise<boolean> {
   try {
-    await db.editing.delete(editingKey);
+    if (expectedUuid === undefined) {
+      await db.editing.delete(editingKey);
+    } else {
+      await db.transaction("rw", db.editing, async () => {
+        const draft = await db.editing.get(editingKey);
+        if (draft?.item.uuid === expectedUuid) await db.editing.delete(editingKey);
+      });
+    }
     return true;
   } catch (err) {
     console.log("failed to delete editing item! err:", err);
@@ -364,23 +371,6 @@ export async function async_restoreProjectSoft(project: ProjectType): Promise<bo
   }
 }
 
-export async function async_deleteProjectHard(project: ProjectType): Promise<boolean> {
-  try {
-    await db.transaction("rw", db.projects, db.items, async () => {
-      await db.items
-        .where("projectId")
-        .equals(project.uuid)
-        .delete();
-      await db.projects.delete(project.uuid);
-    });
-    console.log("hard delete project done. uuid:", project.uuid);
-    return true;
-  } catch (err) {
-    console.log("hard delete project failed. err:", err);
-    return false;
-  }
-}
-
 export async function async_saveAsNewItem(item: ItemType): Promise<number | null> {
   try {
     console.log("save as new item...");
@@ -446,14 +436,21 @@ export async function async_deleteItemSoft(item: ItemType): Promise<boolean> {
 export async function async_checkDraftIntegrity() {
   const existingDraft = await async_getDraftItem('editing_existing');
   const newDraft = await async_getDraftItem('editing_new');
-  if (existingDraft && newDraft) {
-    await async_deleteDraftItem('editing_new')
-  }
+  const projectWasDeleted = async (draft: ItemType) => {
+    if (draft.category !== 'project' || !draft.projectId) return false;
+    const project = await db.projects.get(draft.projectId);
+    return project?.deletedAt !== undefined && project.deletedAt !== null;
+  };
+
+  let validExistingDraft = false;
   if (existingDraft) {
     const existingItem = await db.items.get(existingDraft.id);
-    if ((existingItem === undefined) || (existingItem.deletedAt !== null)) {
-      await async_deleteDraftItem('editing_existing')
-    }
+    if ((existingItem === undefined) || (existingItem.deletedAt !== null) || await projectWasDeleted(existingDraft)) {
+      await async_deleteDraftItem('editing_existing', existingDraft.uuid);
+    } else validExistingDraft = true;
+  }
+  if (newDraft && (validExistingDraft || await projectWasDeleted(newDraft))) {
+    await async_deleteDraftItem('editing_new', newDraft.uuid);
   }
 }
 

@@ -214,7 +214,7 @@ export function ProjectEditorModal({ onCancelCreate, onCloseAutoFocus }: { onCan
           variant="destructive"
           className="mr-auto"
           onClick={() => {
-            const confirmed = window.confirm("Move this project to Trash?");
+            const confirmed = window.confirm(`Delete "${editingProject.title}"? The project and its items will no longer be visible and cannot be restored in the app yet.`);
             if (!confirmed) return;
             requestMoveProjectToTrash(editingProject.uuid);
           }}
