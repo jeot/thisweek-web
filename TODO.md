@@ -9,7 +9,14 @@
 - [x] Simplify the project editor: remove the preview border and heading, remove the project icon, keep the color, and remove unnecessary titles or labels.
 - [x] check the project title header layout
 
-## Deletion and Trash
+### Fix minor issues before releasing projects
+
+- [x] Temporarily remove the permanent-delete action and its application path until Plan A is implemented. The previous implementation removed only local rows, leaving cloud data behind and allowing it to reappear.
+- [x] Verify project creation, editing and soft deletion across two signed-in devices, including changes made offline and synced later. Most project operations have been checked on macOS and some simultaneous operations across devices. Test restoration when the Trash interface returns.
+- [x] Close the project editor when its project is deleted on another device.
+- [x] If a project is deleted on another device, discard edits to its items and allow navigation. Keep edits to other projects and weekly items.
+
+## Deletion and Trash (projects & items)
 
 ### Plan A: syncable permanent deletion
 
@@ -34,18 +41,23 @@ Implementation notes for a future agent:
 - [ ] Add Project and Item Trash, including restoration, and consider automatically permanently deleting items and projects after one week in Trash.
 - [ ] Consider eventually removing old permanently deleted records if the database grows; first define how devices that have been offline will reconcile safely. Do not make cleanup a prerequisite for the first implementation.
 
-### Before releasing projects
 
-- [x] Temporarily remove the permanent-delete action and its application path until Plan A is implemented. The previous implementation removed only local rows, leaving cloud data behind and allowing it to reappear.
-- [x] Verify project creation, editing and soft deletion across two signed-in devices, including changes made offline and synced later. Most project operations have been checked on macOS and some simultaneous operations across devices. Test restoration when the Trash interface returns.
-- [x] Close the project editor when its project is deleted on another device.
-- [x] If a project is deleted on another device, discard edits to its items and allow navigation. Keep edits to other projects and weekly items.
+## Sync and upgrade issue
 
-### Sync and upgrade before release
+- [x] Fix upload acknowledgement so an edit made during an upload remains unsynced and is retried.
 
-- [ ] Fix sync pagination in `src/lib/sync2.ts`: a full batch of records with nearby `synced_at` timestamps can be fetched repeatedly without progress. Verify that all projects and items are fetched exactly as needed, including timestamp ties and large batches.
-- [ ] Fix upload acknowledgement so an edit made during an upload remains unsynced and is retried. Currently an acknowledgement for the older version can mark the newer local edit as synced, leaving it absent from other devices.
-- [ ] Report project and item sync failures as failures rather than showing success. Keep failed changes available for retry and test failures for both tables.
+  Previously, `markLocalWithAppliedChanges` updated `syncedAt` by UUID after the server acknowledged an upload. If the user saved version B while version A was in flight, A's response could overwrite B's `syncedAt = null`, making B look synced even though the cloud had A. A later pull could sometimes rediscover B via `modifiedAt`, but this was not guaranteed. The fix snapshots each outgoing mapped payload and only marks a matching current local record as synced inside the IndexedDB transaction; changed records stay pending for the upload loop to retry. It applies to both projects and items, without relying on `version` or timestamp uniqueness. Regression tests: `node --test tests/sync-upload.test.cjs`.
+
+- [ ] Fix sync pagination in `src/lib/sync2.ts`.
+
+  `pullRemoteChanges` fetches 100 rows ordered by `synced_at`, then subtracts 2 milliseconds from the last row's timestamp and uses that as an inclusive lower bound for the next page. If a full page falls within that overlap, the same 100 rows can be fetched indefinitely; any later rows remain unfetched. The overlap is intended to account for PostgreSQL's finer timestamp precision, but applying it on every page prevents progress. The query also has no tie-breaker when rows have the same timestamp. Both projects and items use this code, and an existing account's first sync with the new code starts fetching items from the beginning.
+
+  Ensure each page progresses without skipping rows, including when timestamps are equal or within 2 milliseconds, while preserving safe overlap between sync runs and not advancing the saved cursor past unfetched changes. Test batches below, at and above 100 rows, equal timestamps, and changes arriving while sync runs.
+
+- [ ] Report project and item sync failures as failures rather than showing success.
+
+  `runSync2` catches and logs errors from each table's pull/push, then unconditionally sets the state to `success`. Consequently `startSync` in `src/store/dataSyncStore.ts` receives a resolved promise, and the UI can show “All synced” even if one or both tables failed. Surface any table failure to the existing error state, retain unsynced changes and allow retry; decide whether the other table should still be attempted after one fails. Test pull and upload failures for each table, including one table succeeding while the other fails.
+
 - [ ] Verify upgrading from the current release using existing account and local data, preferably with an isolated copy. Confirm existing weekly data survives and syncs correctly.
 
 ## Project ordering
